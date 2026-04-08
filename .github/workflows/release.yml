@@ -9,21 +9,62 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '18'
-
       - run: npm install
+      - run: npx pkg server.js --target node18-win-x64 --output "Claude-Chat-Downloader-Windows.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: Claude-Chat-Downloader-Windows.exe
 
-      - run: npx pkg server.js --target node18-win-x64 --output "Claude-Chat-Downloader.exe"
+  build-mac-intel:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      - run: npm install
+      - run: npx pkg server.js --target node18-macos-x64 --output "Claude-Chat-Downloader-Mac-Intel"
+      - run: chmod +x Claude-Chat-Downloader-Mac-Intel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-intel-build
+          path: Claude-Chat-Downloader-Mac-Intel
 
+  build-mac-arm:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      - run: npm install
+      - run: npx pkg server.js --target node18-macos-arm64 --output "Claude-Chat-Downloader-Mac-ARM"
+      - run: chmod +x Claude-Chat-Downloader-Mac-ARM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-arm-build
+          path: Claude-Chat-Downloader-Mac-ARM
+
+  release:
+    needs: [build-windows, build-mac-intel, build-mac-arm]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: Claude-Chat-Downloader.exe
+          files: |
+            Claude-Chat-Downloader-Windows.exe
+            Claude-Chat-Downloader-Mac-Intel
+            Claude-Chat-Downloader-Mac-ARM
           generate_release_notes: true
