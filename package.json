@@ -1,0 +1,17 @@
+{
+  "name": "claude-chat-downloader",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "build": "pkg server.js --target node18-win-x64 --output claude-chat-downloader.exe"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.2.1",
+    "pkg": "^5.8.1"
+  }
+}
