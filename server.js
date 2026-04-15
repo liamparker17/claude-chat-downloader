@@ -279,10 +279,66 @@ function convertToMarkdown(conversation) {
   for (const msg of messages) {
     const role = msg.sender === 'human' ? 'Human' : 'Assistant';
     lines.push('---', '', `**${role}:**`, '');
-    if (msg.text) {
-      lines.push(msg.text);
+
+    const blocks = Array.isArray(msg.content) ? msg.content : [];
+    if (blocks.length === 0 && msg.text) {
+      lines.push(msg.text, '');
     }
-    lines.push('');
+
+    for (const block of blocks) {
+      switch (block.type) {
+        case 'text':
+          if (block.text) lines.push(block.text, '');
+          break;
+        case 'thinking':
+          lines.push('<details><summary>Thinking</summary>', '');
+          lines.push('```', block.thinking || block.text || '', '```');
+          lines.push('</details>', '');
+          break;
+        case 'tool_use': {
+          const name = block.name || 'tool';
+          const input = block.input !== undefined
+            ? JSON.stringify(block.input, null, 2)
+            : '';
+          lines.push(`**Tool call: \`${name}\`**`, '');
+          if (input) lines.push('```json', input, '```', '');
+          break;
+        }
+        case 'tool_result': {
+          lines.push('**Tool result:**', '');
+          const content = block.content;
+          if (typeof content === 'string') {
+            lines.push('```', content, '```', '');
+          } else if (Array.isArray(content)) {
+            for (const part of content) {
+              if (part && part.type === 'text' && part.text) {
+                lines.push('```', part.text, '```', '');
+              } else {
+                lines.push('```json', JSON.stringify(part, null, 2), '```', '');
+              }
+            }
+          } else if (content != null) {
+            lines.push('```json', JSON.stringify(content, null, 2), '```', '');
+          }
+          break;
+        }
+        default:
+          lines.push('```json', JSON.stringify(block, null, 2), '```', '');
+      }
+    }
+
+    const files = msg.files_v2 || msg.attachments || msg.files || [];
+    if (Array.isArray(files) && files.length > 0) {
+      lines.push('**Attachments:**', '');
+      for (const f of files) {
+        const fname = f.file_name || f.name || f.filename || 'file';
+        lines.push(`- ${fname}`);
+        if (f.extracted_content) {
+          lines.push('```', f.extracted_content, '```');
+        }
+      }
+      lines.push('');
+    }
   }
   return lines.join('\n');
 }
